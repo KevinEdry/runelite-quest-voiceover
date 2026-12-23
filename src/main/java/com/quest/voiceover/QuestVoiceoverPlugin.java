@@ -3,6 +3,7 @@ package com.quest.voiceover;
 import com.google.inject.Provides;
 import com.quest.voiceover.features.ChangelogHandler;
 import com.quest.voiceover.features.QuestListIndicatorHandler;
+import com.quest.voiceover.features.SettingsHandler;
 import com.quest.voiceover.features.voiceover.overlay.VoiceoverOverlayHandler;
 import com.quest.voiceover.features.voiceover.overlay.VoiceoverOverlayMouseListener;
 import com.quest.voiceover.features.VoiceoverHandler;
@@ -66,6 +67,9 @@ public class QuestVoiceoverPlugin extends Plugin {
     private ChangelogHandler changelogHandler;
 
     @Inject
+    private SettingsHandler settingsHandler;
+
+    @Inject
     private DialogManager dialogManager;
 
     @Inject
@@ -90,7 +94,7 @@ public class QuestVoiceoverPlugin extends Plugin {
 
     @Override
     protected void startUp() {
-        panel = new QuestVoiceoverPanel();
+        panel = new QuestVoiceoverPanel(settingsHandler::openSettings);
         final BufferedImage icon = ImageUtil.loadImageResource(getClass(), "icon.png");
         navigationButton = NavigationButton.builder()
             .tooltip("Quest Voiceover")
