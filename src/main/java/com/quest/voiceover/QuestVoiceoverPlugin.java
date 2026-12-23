@@ -5,9 +5,11 @@ import com.quest.voiceover.features.ChangelogHandler;
 import com.quest.voiceover.features.QuestListIndicatorHandler;
 import com.quest.voiceover.features.voiceover.overlay.VoiceoverOverlayHandler;
 import com.quest.voiceover.features.voiceover.overlay.VoiceoverOverlayMouseListener;
+import com.quest.voiceover.features.VoiceLinePreloadHandler;
 import com.quest.voiceover.features.VoiceoverHandler;
 import com.quest.voiceover.modules.audio.AudioDuckingManager;
 import com.quest.voiceover.modules.audio.AudioManager;
+import com.quest.voiceover.modules.audio.SoundCache;
 import com.quest.voiceover.modules.database.DatabaseManager;
 import com.quest.voiceover.modules.database.DatabaseVersionManager;
 import com.quest.voiceover.modules.dialog.DialogManager;
@@ -57,7 +59,13 @@ public class QuestVoiceoverPlugin extends Plugin {
     private AudioDuckingManager audioDuckingManager;
 
     @Inject
+    private SoundCache soundCache;
+
+    @Inject
     private VoiceoverHandler voiceoverHandler;
+
+    @Inject
+    private VoiceLinePreloadHandler voiceLinePreloadHandler;
 
     @Inject
     private QuestListIndicatorHandler questListIndicatorHandler;
@@ -90,7 +98,7 @@ public class QuestVoiceoverPlugin extends Plugin {
 
     @Override
     protected void startUp() {
-        panel = new QuestVoiceoverPanel();
+        panel = new QuestVoiceoverPanel(soundCache);
         final BufferedImage icon = ImageUtil.loadImageResource(getClass(), "icon.png");
         navigationButton = NavigationButton.builder()
             .tooltip("Quest Voiceover")
@@ -111,6 +119,7 @@ public class QuestVoiceoverPlugin extends Plugin {
     @Override
     protected void shutDown() throws Exception {
         audioManager.stopAll();
+        voiceLinePreloadHandler.stop();
         databaseManager.closeConnection();
         clientToolbar.removeNavigation(navigationButton);
         overlayManager.remove(voiceoverOverlay);
@@ -139,6 +148,10 @@ public class QuestVoiceoverPlugin extends Plugin {
     public void onWidgetLoaded(WidgetLoaded event) {
         if (isDialogWidget(event.getGroupId())) {
             voiceoverHandler.handleDialogOpened();
+        }
+
+        if (event.getGroupId() == InterfaceID.DIALOG_OPTION) {
+            voiceLinePreloadHandler.handleDialogOptionsOpened(voiceoverHandler.getCurrentQuestName(), playerName);
         }
 
         if (event.getGroupId() == InterfaceID.QUEST_LIST) {
@@ -194,10 +207,12 @@ public class QuestVoiceoverPlugin extends Plugin {
 
     private void initializeDatabase() {
         DatabaseVersionManager.prepareDatabaseSource(okHttpClient);
+        soundCache.initialize(DatabaseVersionManager.getDatabaseVersion());
         databaseManager.initializeConnection();
         Set<String> voicedQuests = databaseManager.getVoicedQuests();
         questListIndicatorHandler.setVoicedQuests(voicedQuests);
-        SwingUtilities.invokeLater(() -> panel.updateInfo(databaseManager, voicedQuests));
+        int voiceLineCount = databaseManager.getVoiceLineCount();
+        SwingUtilities.invokeLater(() -> panel.updateInfo(databaseManager, voicedQuests, voiceLineCount));
         log.info("Database initialized");
     }
 

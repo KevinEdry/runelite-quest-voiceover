@@ -7,6 +7,11 @@ import net.runelite.api.widgets.Widget;
 
 import javax.inject.Inject;
 import javax.inject.Singleton;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.Objects;
+import java.util.stream.Collectors;
 
 @Singleton
 public class DialogManager {
@@ -14,6 +19,7 @@ public class DialogManager {
     private static final int DIALOG_NPC_TEXT_CHILD = 6;
     private static final int DIALOG_NPC_NAME_CHILD = 4;
     private static final int DIALOG_PLAYER_TEXT_CHILD = 6;
+    private static final int DIALOG_OPTION_LIST_CHILD = 1;
 
     @Inject
     private Client client;
@@ -86,6 +92,19 @@ public class DialogManager {
         }
 
         return null;
+    }
+
+    public List<String> getDialogOptions() {
+        Widget optionList = client.getWidget(InterfaceID.DIALOG_OPTION, DIALOG_OPTION_LIST_CHILD);
+        if (optionList == null || optionList.getChildren() == null) {
+            return Collections.emptyList();
+        }
+
+        return Arrays.stream(optionList.getChildren())
+            .filter(Objects::nonNull)
+            .map(Widget::getText)
+            .filter(text -> text != null && !text.isEmpty())
+            .collect(Collectors.toList());
     }
 
     private Widget getPlayerDialogWidget() {

@@ -1,5 +1,6 @@
 package com.quest.voiceover;
 
+import com.quest.voiceover.modules.audio.SoundCache;
 import com.quest.voiceover.modules.database.DatabaseManager;
 import com.quest.voiceover.modules.database.DatabaseVersionManager;
 import com.quest.voiceover.utility.PluginVersionUtility;
@@ -25,6 +26,8 @@ public class QuestVoiceoverPanel extends PluginPanel
     private static final String REPORT_ISSUE_URL = "https://github.com/KevinEdry/runelite-quest-voiceover/issues/new?template=issue-report.yml";
     private static final String DISCORD_URL = "https://discord.com/invite/tkr6tEbXJr";
     private static final String KOFI_URL = "https://ko-fi.com/kedry";
+
+    private static final double BYTES_PER_MEGABYTE = 1024 * 1024;
 
     private static final int ICON_SIZE = 24;
     private static final Color KOFI_RED = new Color(0xFF, 0x5E, 0x5B);
@@ -64,10 +67,17 @@ public class QuestVoiceoverPanel extends PluginPanel
     private final JLabel connectionStatusLabel;
     private final JLabel questCoverageLabel;
     private final JLabel questPercentageLabel;
+    private final JLabel cachedLinesLabel;
+    private final JLabel cacheSizeLabel;
+    private final JButton clearCacheButton;
 
-    public QuestVoiceoverPanel()
+    private final SoundCache soundCache;
+    private int voiceLineCount;
+
+    public QuestVoiceoverPanel(SoundCache soundCache)
     {
         super(false);
+        this.soundCache = soundCache;
 
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
         setBackground(ColorScheme.DARK_GRAY_COLOR);
@@ -159,11 +169,50 @@ public class QuestVoiceoverPanel extends PluginPanel
         coverageBox.add(Box.createVerticalStrut(2));
         coverageBox.add(questPercentageLabel);
 
+        // Cache section
+        JPanel cacheBox = new JPanel();
+        cacheBox.setLayout(new BoxLayout(cacheBox, BoxLayout.Y_AXIS));
+        cacheBox.setBackground(ColorScheme.DARKER_GRAY_COLOR);
+        cacheBox.setBorder(new EmptyBorder(10, 10, 10, 10));
+        cacheBox.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JLabel cacheHeader = new JLabel("Cache");
+        cacheHeader.setFont(FontManager.getRunescapeSmallFont().deriveFont(Font.BOLD));
+        cacheHeader.setForeground(Color.WHITE);
+        cacheHeader.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        cachedLinesLabel = new JLabel(htmlLabel("Lines cached: ", "Loading..."));
+        cachedLinesLabel.setFont(FontManager.getRunescapeSmallFont());
+        cachedLinesLabel.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
+        cachedLinesLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        cacheSizeLabel = new JLabel(htmlLabel("Size: ", "Loading..."));
+        cacheSizeLabel.setFont(FontManager.getRunescapeSmallFont());
+        cacheSizeLabel.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
+        cacheSizeLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        clearCacheButton = new JButton("Clear cache");
+        clearCacheButton.setFont(FontManager.getRunescapeSmallFont());
+        clearCacheButton.setFocusPainted(false);
+        clearCacheButton.setEnabled(false);
+        clearCacheButton.setAlignmentX(Component.LEFT_ALIGNMENT);
+        clearCacheButton.addActionListener(event -> clearCache());
+
+        cacheBox.add(cacheHeader);
+        cacheBox.add(Box.createVerticalStrut(8));
+        cacheBox.add(cachedLinesLabel);
+        cacheBox.add(Box.createVerticalStrut(2));
+        cacheBox.add(cacheSizeLabel);
+        cacheBox.add(Box.createVerticalStrut(8));
+        cacheBox.add(clearCacheButton);
+
         add(pluginBox);
         add(Box.createVerticalStrut(10));
         add(databaseBox);
         add(Box.createVerticalStrut(10));
         add(coverageBox);
+        add(Box.createVerticalStrut(10));
+        add(cacheBox);
         add(Box.createVerticalStrut(10));
         add(buildLinkPanel(GITHUB_ICON, "Request a", "new quest", REQUEST_QUEST_URL));
         add(Box.createVerticalStrut(10));
@@ -173,9 +222,11 @@ public class QuestVoiceoverPanel extends PluginPanel
         add(Box.createVerticalStrut(10));
         add(buildLinkPanel(DONATION_ICON, "Support the plugin", "on Ko-fi", KOFI_URL));
         add(Box.createVerticalGlue());
+
+        soundCache.setChangeListener(() -> SwingUtilities.invokeLater(this::updateCacheInfo));
     }
 
-    public void updateInfo(DatabaseManager databaseManager, Set<String> voicedQuests)
+    public void updateInfo(DatabaseManager databaseManager, Set<String> voicedQuests, int voiceLineCount)
     {
         String dbVersion = DatabaseVersionManager.getDatabaseVersion();
         databaseVersionLabel.setText(htmlLabel("Version: ", dbVersion));
@@ -192,6 +243,35 @@ public class QuestVoiceoverPanel extends PluginPanel
         double percentage = (voicedCount * 100.0) / totalQuests;
         String percentageText = String.format("%.1f%%", percentage);
         questPercentageLabel.setText(htmlLabel("Completion: ", percentageText));
+
+        this.voiceLineCount = voiceLineCount;
+        updateCacheInfo();
+    }
+
+    private void updateCacheInfo()
+    {
+        SoundCache.Stats stats = soundCache.getStats();
+        String cachedLinesText = voiceLineCount > 0
+            ? String.format("%,d / %,d", stats.getFileCount(), voiceLineCount)
+            : String.format("%,d", stats.getFileCount());
+        cachedLinesLabel.setText(htmlLabel("Lines cached: ", cachedLinesText));
+        cacheSizeLabel.setText(htmlLabel("Size: ",
+            String.format("%.1f MB", stats.getTotalBytes() / BYTES_PER_MEGABYTE)));
+        clearCacheButton.setEnabled(stats.getFileCount() > 0);
+    }
+
+    private void clearCache()
+    {
+        clearCacheButton.setEnabled(false);
+        new SwingWorker<Void, Void>()
+        {
+            @Override
+            protected Void doInBackground()
+            {
+                soundCache.clear();
+                return null;
+            }
+        }.execute();
     }
 
     private static String htmlLabel(String key, String value)
