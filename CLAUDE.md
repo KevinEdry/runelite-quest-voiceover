@@ -93,8 +93,10 @@ CREATE TABLE dialogs (
     quest TEXT NOT NULL,
     character TEXT NOT NULL,
     text TEXT NOT NULL,
-    uri TEXT NOT NULL
+    uri TEXT NOT NULL,
+    position INTEGER -- order within the quest's transcript; only relative order matters
 );
 CREATE INDEX idx_dialogs_character ON dialogs(character);
 CREATE INDEX idx_dialogs_character_text ON dialogs(character, text);
+CREATE INDEX idx_dialogs_quest_position ON dialogs(quest, position);
 ```

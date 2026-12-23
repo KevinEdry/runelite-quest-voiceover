@@ -19,6 +19,7 @@ interface DialogRow {
   character: string;
   text: string;
   uri: string;
+  position: number;
 }
 
 export async function main(
@@ -46,12 +47,14 @@ export async function main(
   // Every clip that exists (generated now or skipped because already present) is a row;
   // failed clips have no audio so they are left out. Skipped clips carry their uri, so a
   // resume still writes the quest's complete row set, not just this run's new clips.
+  // Results keep the transcript's order, and the sort below loses it, so each row records its
+  // position: the plugin uses it to preload the lines that come next.
   const byKey = new Map<string, DialogRow>();
-  for (const result of results) {
+  for (const [position, result] of results.entries()) {
     if (!result || result.status === "failed" || !result.uri) continue;
     const names = aliasesByCharacter.get(result.character) ?? [result.character];
     for (const character of names) {
-      const row: DialogRow = { quest: questName, character, text: result.text, uri: result.uri };
+      const row: DialogRow = { quest: questName, character, text: result.text, uri: result.uri, position };
       byKey.set(JSON.stringify([row.character, row.text, row.uri]), row);
     }
   }
