@@ -186,7 +186,7 @@ public interface QuestVoiceoverConfig extends Config
 	)
 	default boolean audioQueuing()
 	{
-		return true;
+		return false;
 	}
 
 	@ConfigItem(
