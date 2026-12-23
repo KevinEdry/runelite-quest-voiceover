@@ -25,7 +25,7 @@ public class VoiceoverHandler {
         "SELECT quest, uri, text FROM dialogs WHERE character = ? AND text = ? LIMIT 1";
 
     private static final String LEVENSHTEIN_QUERY =
-        "SELECT quest, uri, text, levenshtein_similarity(text, ?) AS similarity " +
+        "SELECT quest, uri, text, levenshtein_similarity_if_match(text, ?) AS similarity " +
         "FROM dialogs WHERE character = ? AND length(text) BETWEEN ? AND ? " +
         "ORDER BY similarity DESC LIMIT 1";
 
@@ -201,9 +201,6 @@ public class VoiceoverHandler {
 
                 double similarity = resultSet.getDouble("similarity");
                 if (!LevenshteinUtility.isMatch(similarity)) {
-                    String bestMatchText = resultSet.getString("text");
-                    log.info("Levenshtein match below threshold ({}%) for {} - '{}' best match: '{}'",
-                        String.format("%.1f", similarity * 100), characterName, dialogText, bestMatchText);
                     return false;
                 }
 

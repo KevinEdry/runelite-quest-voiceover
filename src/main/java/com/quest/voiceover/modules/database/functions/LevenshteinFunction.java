@@ -26,7 +26,7 @@ public class LevenshteinFunction {
             }
         });
 
-        Function.create(connection, "levenshtein_similarity", new Function() {
+        Function.create(connection, "levenshtein_similarity_if_match", new Function() {
             @Override
             protected void xFunc() throws SQLException {
                 String source = value_text(0);
@@ -37,7 +37,7 @@ public class LevenshteinFunction {
                     return;
                 }
 
-                result(LevenshteinUtility.similarity(source, target));
+                result(LevenshteinUtility.similarityIfMatch(source, target));
             }
         });
 
