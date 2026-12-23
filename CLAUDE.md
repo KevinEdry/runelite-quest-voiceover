@@ -44,6 +44,7 @@ com/quest/voiceover/
 ├── modules/                        # Shared infrastructure
 │   ├── audio/
 │   │   ├── AudioManager.java         # MP3 playback
+│   │   ├── SoundCache.java           # Downloads voice lines and keeps them on disk
 │   │   ├── AudioDuckingManager.java  # Game audio ducking during voiceover
 │   │   └── AudioChannelsManager.java # Game volume control (percentage/absolute conversion)
 │   ├── database/

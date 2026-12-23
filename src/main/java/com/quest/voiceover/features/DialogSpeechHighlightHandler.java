@@ -2,20 +2,18 @@ package com.quest.voiceover.features;
 
 import com.quest.voiceover.QuestVoiceoverConfig;
 import com.quest.voiceover.modules.audio.AudioManager;
+import com.quest.voiceover.modules.audio.SoundCache;
 import com.quest.voiceover.modules.dialog.DialogManager;
 import com.quest.voiceover.utility.ColorUtility;
 import com.quest.voiceover.Constants;
 import com.quest.voiceover.utility.TextUtility;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.client.callback.ClientThread;
-import okhttp3.HttpUrl;
-import okhttp3.OkHttpClient;
-import okhttp3.Request;
-import okhttp3.Response;
 
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ScheduledExecutorService;
@@ -47,7 +45,7 @@ public class DialogSpeechHighlightHandler {
     private ScheduledExecutorService executor;
 
     @Inject
-    private OkHttpClient okHttpClient;
+    private SoundCache soundCache;
 
     @Inject
     private AudioManager audioManager;
@@ -75,23 +73,11 @@ public class DialogSpeechHighlightHandler {
             return 0;
         }
 
-        HttpUrl url = Constants.RAW_GITHUB_SOUND_BRANCH_URL.newBuilder()
-            .addPathSegment(fileName)
-            .build();
-
-        Request request = new Request.Builder()
-            .url(url)
-            .head()
-            .build();
-
-        try (Response response = okHttpClient.newCall(request).execute()) {
-            String contentLength = response.header("Content-Length");
-            if (contentLength != null) {
-                long fileBytes = Long.parseLong(contentLength);
-                long bytesPerSecond = (Constants.MP3_BITRATE_KBPS * 1000L) / 8;
-                return (fileBytes * 1000) / bytesPerSecond;
-            }
-        } catch (IOException | NumberFormatException e) {
+        try {
+            long fileBytes = Files.size(soundCache.fetch(fileName));
+            long bytesPerSecond = (Constants.MP3_BITRATE_KBPS * 1000L) / 8;
+            return (fileBytes * 1000) / bytesPerSecond;
+        } catch (IOException e) {
             log.warn("Failed to estimate audio duration for {}", fileName, e);
         }
 

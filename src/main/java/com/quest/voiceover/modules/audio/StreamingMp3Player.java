@@ -6,10 +6,6 @@ import com.quest.voiceover.modules.audio.decoder.Header;
 import com.quest.voiceover.modules.audio.decoder.AudioDecoderException;
 import com.quest.voiceover.modules.audio.decoder.SampleBuffer;
 import lombok.extern.slf4j.Slf4j;
-import okhttp3.HttpUrl;
-import okhttp3.OkHttpClient;
-import okhttp3.Request;
-import okhttp3.Response;
 
 import javax.sound.sampled.AudioFormat;
 import javax.sound.sampled.AudioSystem;
@@ -41,7 +37,6 @@ public class StreamingMp3Player {
     private static final int DECODE_INITIAL_CAPACITY = 1 << 18;
     private static final int WRITE_CHUNK_FRAMES = 1024;
 
-    private final OkHttpClient okHttpClient;
     private final Runnable onPlaybackComplete;
 
     private final AtomicInteger generation = new AtomicInteger();
@@ -54,19 +49,18 @@ public class StreamingMp3Player {
     private volatile double speed = NORMAL_SPEED;
     private volatile SourceDataLine line;
 
-    public StreamingMp3Player(OkHttpClient okHttpClient, Runnable onPlaybackComplete) {
-        this.okHttpClient = okHttpClient;
+    public StreamingMp3Player(Runnable onPlaybackComplete) {
         this.onPlaybackComplete = onPlaybackComplete;
     }
 
-    public synchronized void play(HttpUrl url) {
+    public synchronized void play(String soundName, SoundSource source) {
         signalStop();
         int currentGeneration = generation.incrementAndGet();
         stopRequested = false;
         paused = false;
         playing = true;
 
-        Thread worker = new Thread(() -> runPlayback(url, currentGeneration), "quest-voiceover-audio");
+        Thread worker = new Thread(() -> runPlayback(soundName, source, currentGeneration), "quest-voiceover-audio");
         worker.setDaemon(true);
         worker.start();
     }
@@ -131,16 +125,11 @@ public class StreamingMp3Player {
         }
     }
 
-    private void runPlayback(HttpUrl url, int myGeneration) {
-        Request request = new Request.Builder().url(url).build();
-        try (Response response = okHttpClient.newCall(request).execute()) {
-            if (!response.isSuccessful() || response.body() == null) {
-                log.warn("Failed to fetch audio {}: HTTP {}", url, response.code());
-                return;
-            }
-            playFromStream(response.body().byteStream(), url, myGeneration);
+    private void runPlayback(String soundName, SoundSource source, int myGeneration) {
+        try (InputStream input = source.open()) {
+            playFromStream(input, soundName, myGeneration);
         } catch (IOException | AudioDecoderException | LineUnavailableException | RuntimeException exception) {
-            log.error("Failed to play audio: {}", url, exception);
+            log.error("Failed to play audio: {}", soundName, exception);
         } finally {
             synchronized (this) {
                 if (isCurrent(myGeneration)) {
@@ -154,7 +143,7 @@ public class StreamingMp3Player {
         }
     }
 
-    private void playFromStream(InputStream rawInput, HttpUrl url, int myGeneration)
+    private void playFromStream(InputStream rawInput, String soundName, int myGeneration)
         throws IOException, AudioDecoderException, LineUnavailableException {
         double currentSpeed = speed;
         PlaybackResult result = PlaybackResult.NONE;
@@ -170,7 +159,7 @@ public class StreamingMp3Player {
             bitstream.close();
 
             if (result.line == null && isCurrent(myGeneration)) {
-                log.warn("No decodable MP3 frames in audio stream {}", url);
+                log.warn("No decodable MP3 frames in audio stream {}", soundName);
             }
         } finally {
             finishLine(result.line, result.playedToEnd && isCurrent(myGeneration));
@@ -377,6 +366,11 @@ public class StreamingMp3Player {
 
     private int clampVolume(int volume) {
         return Math.max(MIN_VOLUME, Math.min(MAX_VOLUME, volume));
+    }
+
+    @FunctionalInterface
+    public interface SoundSource {
+        InputStream open() throws IOException;
     }
 
     private static final class PlaybackResult {

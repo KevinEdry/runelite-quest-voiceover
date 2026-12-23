@@ -16,7 +16,8 @@ https://github.com/KevinEdry/runelite-quest-voiceover/assets/42734162/3ecd069a-e
 ### Voice Acting
 - **ElevenLabs Voices** - Natural-sounding character voices
 - **Automatic Playback** - Voiceovers play automatically when quest dialogs open
-- **Streamed Audio** - MP3 files stream directly from GitHub, no large downloads required
+- **On-Demand Audio** - Voice lines download from GitHub as you hear them, no large downloads required
+- **Local Cache** - Lines you have already heard replay instantly from disk
 
 ### Audio Controls
 - **Adjustable Volume** - Set voiceover volume independently (1-100%)
