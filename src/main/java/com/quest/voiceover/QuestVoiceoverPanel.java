@@ -13,8 +13,11 @@ import net.runelite.client.util.LinkBrowser;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
+import java.awt.geom.AffineTransform;
+import java.awt.geom.Area;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Path2D;
+import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
 import java.util.Set;
 
@@ -39,10 +42,18 @@ public class QuestVoiceoverPanel extends PluginPanel
     private static final double HEART_BODY_TIP_X = ICON_SIZE * 0.50;
     private static final double HEART_BODY_TIP_Y = ICON_SIZE * 0.84;
 
+    private static final int GEAR_TEETH = 8;
+    private static final double GEAR_CENTER = ICON_SIZE / 2.0;
+    private static final double GEAR_OUTER_RADIUS = ICON_SIZE * 0.44;
+    private static final double GEAR_BODY_RADIUS = ICON_SIZE * 0.32;
+    private static final double GEAR_TOOTH_WIDTH = ICON_SIZE * 0.17;
+    private static final double GEAR_HOLE_RADIUS = ICON_SIZE * 0.13;
+
     private static final ImageIcon ARROW_RIGHT_ICON;
     private static final ImageIcon GITHUB_ICON;
     private static final ImageIcon DISCORD_ICON;
     private static final ImageIcon DONATION_ICON;
+    private static final ImageIcon SETTINGS_ICON;
 
     static
     {
@@ -58,6 +69,7 @@ public class QuestVoiceoverPanel extends PluginPanel
         DISCORD_ICON = new ImageIcon(discordIcon);
 
         DONATION_ICON = createHeartIcon();
+        SETTINGS_ICON = createGearIcon();
     }
 
     private final JLabel databaseVersionLabel;
@@ -65,7 +77,7 @@ public class QuestVoiceoverPanel extends PluginPanel
     private final JLabel questCoverageLabel;
     private final JLabel questPercentageLabel;
 
-    public QuestVoiceoverPanel()
+    public QuestVoiceoverPanel(Runnable openSettings)
     {
         super(false);
 
@@ -80,6 +92,8 @@ public class QuestVoiceoverPanel extends PluginPanel
         titleLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         add(titleLabel);
+        add(Box.createVerticalStrut(10));
+        add(buildActionPanel(SETTINGS_ICON, "Change volume and", "other settings", openSettings));
         add(Box.createVerticalStrut(10));
 
         // Plugin section
@@ -165,13 +179,13 @@ public class QuestVoiceoverPanel extends PluginPanel
         add(Box.createVerticalStrut(10));
         add(coverageBox);
         add(Box.createVerticalStrut(10));
-        add(buildLinkPanel(GITHUB_ICON, "Request a", "new quest", REQUEST_QUEST_URL));
+        add(buildActionPanel(GITHUB_ICON, "Request a", "new quest", () -> LinkBrowser.browse(REQUEST_QUEST_URL)));
         add(Box.createVerticalStrut(10));
-        add(buildLinkPanel(GITHUB_ICON, "Report an issue or", "make a suggestion", REPORT_ISSUE_URL));
+        add(buildActionPanel(GITHUB_ICON, "Report an issue or", "make a suggestion", () -> LinkBrowser.browse(REPORT_ISSUE_URL)));
         add(Box.createVerticalStrut(10));
-        add(buildLinkPanel(DISCORD_ICON, "Talk to us on our", "Discord server", DISCORD_URL));
+        add(buildActionPanel(DISCORD_ICON, "Talk to us on our", "Discord server", () -> LinkBrowser.browse(DISCORD_URL)));
         add(Box.createVerticalStrut(10));
-        add(buildLinkPanel(DONATION_ICON, "Support the plugin", "on Ko-fi", KOFI_URL));
+        add(buildActionPanel(DONATION_ICON, "Support the plugin", "on Ko-fi", () -> LinkBrowser.browse(KOFI_URL)));
         add(Box.createVerticalGlue());
     }
 
@@ -229,7 +243,37 @@ public class QuestVoiceoverPanel extends PluginPanel
         return new ImageIcon(image);
     }
 
-    private static JPanel buildLinkPanel(ImageIcon icon, String topText, String bottomText, String url)
+    private static ImageIcon createGearIcon()
+    {
+        BufferedImage image = new BufferedImage(ICON_SIZE, ICON_SIZE, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D graphics = image.createGraphics();
+        graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        graphics.setColor(Color.WHITE);
+
+        double bodyDiameter = GEAR_BODY_RADIUS * 2;
+        Area gear = new Area(new Ellipse2D.Double(
+            GEAR_CENTER - GEAR_BODY_RADIUS, GEAR_CENTER - GEAR_BODY_RADIUS, bodyDiameter, bodyDiameter));
+
+        Rectangle2D tooth = new Rectangle2D.Double(
+            GEAR_CENTER - GEAR_TOOTH_WIDTH / 2, GEAR_CENTER - GEAR_OUTER_RADIUS,
+            GEAR_TOOTH_WIDTH, GEAR_OUTER_RADIUS);
+        for (int toothIndex = 0; toothIndex < GEAR_TEETH; toothIndex++)
+        {
+            double angle = 2 * Math.PI * toothIndex / GEAR_TEETH;
+            AffineTransform rotation = AffineTransform.getRotateInstance(angle, GEAR_CENTER, GEAR_CENTER);
+            gear.add(new Area(rotation.createTransformedShape(tooth)));
+        }
+
+        double holeDiameter = GEAR_HOLE_RADIUS * 2;
+        gear.subtract(new Area(new Ellipse2D.Double(
+            GEAR_CENTER - GEAR_HOLE_RADIUS, GEAR_CENTER - GEAR_HOLE_RADIUS, holeDiameter, holeDiameter)));
+
+        graphics.fill(gear);
+        graphics.dispose();
+        return new ImageIcon(image);
+    }
+
+    private static JPanel buildActionPanel(ImageIcon icon, String topText, String bottomText, Runnable onClick)
     {
         JPanel container = new JPanel(new BorderLayout());
         container.setBackground(ColorScheme.DARKER_GRAY_COLOR);
@@ -267,7 +311,7 @@ public class QuestVoiceoverPanel extends PluginPanel
             @Override
             public void mouseClicked(java.awt.event.MouseEvent e)
             {
-                LinkBrowser.browse(url);
+                onClick.run();
             }
 
             @Override
