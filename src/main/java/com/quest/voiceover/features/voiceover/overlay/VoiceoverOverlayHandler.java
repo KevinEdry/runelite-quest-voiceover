@@ -1,7 +1,6 @@
 package com.quest.voiceover.features.voiceover.overlay;
 
 import com.quest.voiceover.QuestVoiceoverConfig;
-import com.quest.voiceover.QuestVoiceoverPlugin;
 import com.quest.voiceover.features.voiceover.overlay.controls.CloseControl;
 import com.quest.voiceover.features.voiceover.overlay.controls.MuteControl;
 import com.quest.voiceover.features.voiceover.overlay.controls.PlayPauseControl;
@@ -18,12 +17,10 @@ import net.runelite.client.ui.overlay.OverlayLayer;
 import net.runelite.client.ui.overlay.OverlayPosition;
 
 import javax.inject.Inject;
-import javax.inject.Singleton;
 import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
 
-@Singleton
 public class VoiceoverOverlayHandler extends Overlay {
 
     private static final int PADDING = 6;
@@ -42,7 +39,6 @@ public class VoiceoverOverlayHandler extends Overlay {
 
     @Inject
     public VoiceoverOverlayHandler(
-            QuestVoiceoverPlugin plugin,
             QuestVoiceoverConfig config,
             ConfigManager configManager,
             AudioManager audioManager,
@@ -50,7 +46,6 @@ public class VoiceoverOverlayHandler extends Overlay {
             SpriteManager spriteManager,
             Client client
     ) {
-        super(plugin);
         this.config = config;
         this.audioManager = audioManager;
         this.audioQueueManager = audioQueueManager;
