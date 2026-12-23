@@ -2,6 +2,8 @@ package com.quest.voiceover.utility;
 
 public class LevenshteinUtility {
 
+    private static final double MATCH_THRESHOLD = 0.70;
+
     public static int distance(String source, String target) {
         if (source.length() < target.length()) {
             String swap = source;
@@ -37,5 +39,17 @@ public class LevenshteinUtility {
         int distance = distance(source, target);
         int maxLength = Math.max(source.length(), target.length());
         return maxLength == 0 ? 1.0 : 1.0 - ((double) distance / maxLength);
+    }
+
+    public static boolean isMatch(double similarity) {
+        return similarity >= MATCH_THRESHOLD;
+    }
+
+    public static int shortestMatchingLength(String text) {
+        return (int) Math.floor(text.length() * MATCH_THRESHOLD);
+    }
+
+    public static int longestMatchingLength(String text) {
+        return (int) Math.ceil(text.length() / MATCH_THRESHOLD);
     }
 }

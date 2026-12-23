@@ -4,6 +4,7 @@ import com.quest.voiceover.QuestVoiceoverConfig;
 import com.quest.voiceover.modules.audio.AudioManager;
 import com.quest.voiceover.modules.database.DatabaseManager;
 import com.quest.voiceover.modules.dialog.DialogManager;
+import com.quest.voiceover.utility.LevenshteinUtility;
 import com.quest.voiceover.utility.MessageUtility;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
@@ -20,14 +21,12 @@ import java.sql.SQLException;
 @Singleton
 public class VoiceoverHandler {
 
-    private static final double LEVENSHTEIN_THRESHOLD = 0.70;
-
     private static final String EXACT_QUERY =
         "SELECT quest, uri, text FROM dialogs WHERE character = ? AND text = ? LIMIT 1";
 
     private static final String LEVENSHTEIN_QUERY =
         "SELECT quest, uri, text, levenshtein_similarity(text, ?) AS similarity " +
-        "FROM dialogs WHERE character = ? " +
+        "FROM dialogs WHERE character = ? AND length(text) BETWEEN ? AND ? " +
         "ORDER BY similarity DESC LIMIT 1";
 
     @Inject
@@ -139,7 +138,9 @@ public class VoiceoverHandler {
      * Query stages (in order of speed/accuracy tradeoff):
      * 1. Exact match - fastest, handles most cases where wiki text matches game text
      * 2. Levenshtein similarity - handles word substitutions (e.g., "called" vs "named")
-     *    where wiki transcript differs from actual in-game text
+     *    where wiki transcript differs from actual in-game text. Lines too short or too long
+     *    to reach the threshold are skipped: this runs on the client thread, and comparing
+     *    all of the player's thousands of lines stalls the game.
      */
     private void playVoiceoverIfAvailable(String characterName, String dialogText, String originalText) {
         if (isPlayerDialog(characterName) && !config.voicePlayerDialog()) {
@@ -190,6 +191,8 @@ public class VoiceoverHandler {
         try (PreparedStatement statement = databaseManager.prepareStatement(LEVENSHTEIN_QUERY)) {
             statement.setString(1, dialogText);
             statement.setString(2, characterName);
+            statement.setInt(3, LevenshteinUtility.shortestMatchingLength(dialogText));
+            statement.setInt(4, LevenshteinUtility.longestMatchingLength(dialogText));
 
             try (ResultSet resultSet = statement.executeQuery()) {
                 if (!resultSet.next()) {
@@ -197,7 +200,7 @@ public class VoiceoverHandler {
                 }
 
                 double similarity = resultSet.getDouble("similarity");
-                if (similarity < LEVENSHTEIN_THRESHOLD) {
+                if (!LevenshteinUtility.isMatch(similarity)) {
                     String bestMatchText = resultSet.getString("text");
                     log.info("Levenshtein match below threshold ({}%) for {} - '{}' best match: '{}'",
                         String.format("%.1f", similarity * 100), characterName, dialogText, bestMatchText);
