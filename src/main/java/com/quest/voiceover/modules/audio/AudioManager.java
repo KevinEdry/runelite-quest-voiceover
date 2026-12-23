@@ -15,6 +15,7 @@ import javax.inject.Singleton;
 public class AudioManager {
 
     private static final int PLAYBACK_GRACE_PERIOD_TICKS = 1;
+    private static final int FULL_VOLUME_PERCENTAGE = 100;
 
     @Inject
     private QuestVoiceoverConfig config;
@@ -28,8 +29,18 @@ public class AudioManager {
     @Inject
     private AudioQueueManager audioQueueManager;
 
+    @Inject
+    private AudioChannelsManager audioChannelsManager;
+
     private final StreamingMp3Player audioPlayer;
     private int playbackStartTick;
+
+    /**
+     * Game state should only be read on the client thread, but playback also starts from the audio
+     * thread (queued lines) and the Swing thread (overlay skip button), so the game's master
+     * volume is cached here whenever it changes.
+     */
+    private volatile int gameMasterVolume = FULL_VOLUME_PERCENTAGE;
 
     @Inject
     private AudioManager(OkHttpClient okHttpClient) {
@@ -74,8 +85,28 @@ public class AudioManager {
         return audioPlayer.isPaused();
     }
 
-    public void setVolume(int volume) {
-        audioPlayer.setVolume(volume);
+    public void refreshVolume() {
+        audioPlayer.setVolume(effectiveVolume());
+    }
+
+    /**
+     * Must be called on the client thread.
+     */
+    public void syncGameMasterVolume() {
+        gameMasterVolume = audioChannelsManager.getMasterVolume();
+        log.debug("Game master volume is {}%", gameMasterVolume);
+        refreshVolume();
+    }
+
+    /**
+     * The game's master volume scales the voiceover like any other in-game audio, so muting
+     * or lowering the game also mutes or lowers the voices.
+     */
+    private int effectiveVolume() {
+        if (config.mute()) {
+            return 0;
+        }
+        return config.volume() * gameMasterVolume / FULL_VOLUME_PERCENTAGE;
     }
 
     public void stop() {
@@ -153,7 +184,7 @@ public class AudioManager {
     }
 
     private void startPlayback(String fileName) {
-        audioPlayer.setVolume(config.mute() ? 0 : config.volume());
+        refreshVolume();
         audioPlayer.setSpeed(config.playbackSpeed().getMultiplier());
         audioPlayer.play(soundUrl(fileName));
         log.info("Playing audio: {}", fileName);

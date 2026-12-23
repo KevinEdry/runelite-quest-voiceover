@@ -50,7 +50,7 @@ public class MuteControl implements OverlayControl {
         }
 
         configManager.setConfiguration(Constants.PLUGIN_CONFIG_GROUP, "mute", !config.mute());
-        audioManager.setVolume(config.mute() ? 0 : config.volume());
+        audioManager.refreshVolume();
         return true;
     }
 
