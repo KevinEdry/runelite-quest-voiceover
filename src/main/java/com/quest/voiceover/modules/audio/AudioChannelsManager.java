@@ -2,6 +2,7 @@ package com.quest.voiceover.modules.audio;
 
 import net.runelite.api.Client;
 import net.runelite.api.VarPlayer;
+import net.runelite.api.gameval.VarPlayerID;
 import net.runelite.client.callback.ClientThread;
 
 import javax.inject.Inject;
@@ -14,6 +15,7 @@ public class AudioChannelsManager {
     private static final int MUSIC_MAX = 255;
     private static final int SOUND_EFFECT_MAX = 127;
     private static final int AREA_SOUND_MAX = 127;
+    private static final int MASTER_VOLUME_MAX_PERCENTAGE = 100;
 
     @Inject
     private Client client;
@@ -31,6 +33,11 @@ public class AudioChannelsManager {
 
     public int getAreaEffectVolume() {
         return client.getVarpValue(VarPlayer.AREA_EFFECT_VOLUME);
+    }
+
+    public int getMasterVolume() {
+        int masterVolume = client.getVarpValue(VarPlayerID.OPTION_MASTER_VOLUME);
+        return Math.max(0, Math.min(MASTER_VOLUME_MAX_PERCENTAGE, masterVolume));
     }
 
     public void setMusicVolume(int percentage) {

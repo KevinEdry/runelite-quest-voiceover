@@ -16,7 +16,9 @@ import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
 import net.runelite.api.events.*;
+import net.runelite.api.gameval.VarPlayerID;
 import net.runelite.api.widgets.InterfaceID;
+import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.input.MouseManager;
@@ -40,6 +42,9 @@ public class QuestVoiceoverPlugin extends Plugin {
 
     @Inject
     private Client client;
+
+    @Inject
+    private ClientThread clientThread;
 
     @Inject
     private OkHttpClient okHttpClient;
@@ -104,6 +109,7 @@ public class QuestVoiceoverPlugin extends Plugin {
         voiceoverMouseListener = new VoiceoverOverlayMouseListener(voiceoverOverlay);
         mouseManager.registerMouseListener(voiceoverMouseListener);
 
+        clientThread.invokeLater(audioManager::syncGameMasterVolume);
         executor.submit(this::initializeDatabase);
         log.info("Quest Voiceover plugin started");
     }
@@ -161,6 +167,13 @@ public class QuestVoiceoverPlugin extends Plugin {
     public void onGameStateChanged(GameStateChanged event) {
         if (event.getGameState() == GameState.LOGGED_IN) {
             changelogHandler.checkForUpdate();
+        }
+    }
+
+    @Subscribe
+    public void onVarbitChanged(VarbitChanged event) {
+        if (event.getVarpId() == VarPlayerID.OPTION_MASTER_VOLUME) {
+            audioManager.syncGameMasterVolume();
         }
     }
 

@@ -132,7 +132,7 @@ public interface QuestVoiceoverConfig extends Config
 	@ConfigItem(
 			keyName = "volume",
 			name = "Volume",
-			description = "Volume control for the voiceover sounds.",
+			description = "Volume control for the voiceover sounds. Also scaled by the game's master volume.",
 			position = 11,
 			section = audioSettings
 	)
