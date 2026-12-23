@@ -1,11 +1,8 @@
 package com.quest.voiceover.modules.audio;
 
-import com.quest.voiceover.Constants;
 import com.quest.voiceover.QuestVoiceoverConfig;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
-import okhttp3.HttpUrl;
-import okhttp3.OkHttpClient;
 
 import javax.inject.Inject;
 import javax.inject.Singleton;
@@ -28,13 +25,11 @@ public class AudioManager {
     @Inject
     private AudioQueueManager audioQueueManager;
 
-    private final StreamingMp3Player audioPlayer;
-    private int playbackStartTick;
-
     @Inject
-    private AudioManager(OkHttpClient okHttpClient) {
-        this.audioPlayer = new StreamingMp3Player(okHttpClient, this::onPlaybackComplete);
-    }
+    private SoundCache soundCache;
+
+    private final StreamingMp3Player audioPlayer = new StreamingMp3Player(this::onPlaybackComplete);
+    private int playbackStartTick;
 
     public int getPlaybackPositionMillis() {
         return audioPlayer.getPositionMillis();
@@ -155,13 +150,7 @@ public class AudioManager {
     private void startPlayback(String fileName) {
         audioPlayer.setVolume(config.mute() ? 0 : config.volume());
         audioPlayer.setSpeed(config.playbackSpeed().getMultiplier());
-        audioPlayer.play(soundUrl(fileName));
+        audioPlayer.play(fileName, () -> soundCache.open(fileName));
         log.info("Playing audio: {}", fileName);
-    }
-
-    private HttpUrl soundUrl(String fileName) {
-        return Constants.RAW_GITHUB_SOUND_BRANCH_URL.newBuilder()
-            .addPathSegment(fileName)
-            .build();
     }
 }

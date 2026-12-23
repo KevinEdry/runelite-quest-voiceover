@@ -56,6 +56,17 @@ public class DatabaseManager {
         return voicedQuests;
     }
 
+    public int getVoiceLineCount() {
+        try (PreparedStatement statement = prepareStatement("SELECT COUNT(DISTINCT uri) FROM dialogs");
+             ResultSet resultSet = statement.executeQuery()) {
+
+            return resultSet.next() ? resultSet.getInt(1) : 0;
+        } catch (SQLException e) {
+            log.error("Failed to count voice lines", e);
+            return 0;
+        }
+    }
+
     private Connection getConnection() {
         if (connection != null) {
             try {
