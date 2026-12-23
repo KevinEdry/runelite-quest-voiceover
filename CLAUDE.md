@@ -45,16 +45,19 @@ com/quest/voiceover/
 │   ├── audio/
 │   │   ├── AudioManager.java         # MP3 playback
 │   │   ├── SoundCache.java           # Downloads voice lines and keeps them on disk
+│   │   ├── SoundPreloader.java       # Background downloads of upcoming voice lines
 │   │   ├── AudioDuckingManager.java  # Game audio ducking during voiceover
 │   │   └── AudioChannelsManager.java # Game volume control (percentage/absolute conversion)
 │   ├── database/
 │   │   ├── DatabaseManager.java   # SQLite connection & queries
+│   │   ├── UpcomingLineFinder.java  # Finds the lines that follow a line or dialog option
 │   │   └── DatabaseVersionManager.java  # Database download/versioning
 │   └── dialog/
 │       └── DialogManager.java     # Dialog widget manipulation
 │
 ├── features/                       # Business logic (flat structure)
 │   ├── VoiceoverHandler.java      # Plays voiceovers on dialog
+│   ├── VoiceLinePreloadHandler.java  # Preloads the lines that can come next
 │   └── QuestListIndicatorHandler.java  # Quest list [Voiced] indicators
 │
 └── utility/                        # Shared utilities (stateless pure functions)
@@ -84,10 +87,12 @@ CREATE TABLE dialogs (
     quest TEXT NOT NULL,
     character TEXT NOT NULL,
     text TEXT NOT NULL,
-    uri TEXT NOT NULL
+    uri TEXT NOT NULL,
+    position INTEGER -- order within the quest's transcript; missing in older databases
 );
 CREATE INDEX idx_dialogs_character ON dialogs(character);
 CREATE INDEX idx_dialogs_character_text ON dialogs(character, text);
+CREATE INDEX idx_dialogs_quest_position ON dialogs(quest, position);
 ```
 
 Dialog lookups use exact match and Levenshtein similarity fallback for fuzzy matching.

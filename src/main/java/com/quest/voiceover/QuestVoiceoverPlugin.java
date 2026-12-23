@@ -5,6 +5,7 @@ import com.quest.voiceover.features.ChangelogHandler;
 import com.quest.voiceover.features.QuestListIndicatorHandler;
 import com.quest.voiceover.features.voiceover.overlay.VoiceoverOverlayHandler;
 import com.quest.voiceover.features.voiceover.overlay.VoiceoverOverlayMouseListener;
+import com.quest.voiceover.features.VoiceLinePreloadHandler;
 import com.quest.voiceover.features.VoiceoverHandler;
 import com.quest.voiceover.modules.audio.AudioDuckingManager;
 import com.quest.voiceover.modules.audio.AudioManager;
@@ -64,6 +65,9 @@ public class QuestVoiceoverPlugin extends Plugin {
     private VoiceoverHandler voiceoverHandler;
 
     @Inject
+    private VoiceLinePreloadHandler voiceLinePreloadHandler;
+
+    @Inject
     private QuestListIndicatorHandler questListIndicatorHandler;
 
     @Inject
@@ -115,6 +119,7 @@ public class QuestVoiceoverPlugin extends Plugin {
     @Override
     protected void shutDown() throws Exception {
         audioManager.stopAll();
+        voiceLinePreloadHandler.stop();
         databaseManager.closeConnection();
         clientToolbar.removeNavigation(navigationButton);
         overlayManager.remove(voiceoverOverlay);
@@ -143,6 +148,10 @@ public class QuestVoiceoverPlugin extends Plugin {
     public void onWidgetLoaded(WidgetLoaded event) {
         if (isDialogWidget(event.getGroupId())) {
             voiceoverHandler.handleDialogOpened();
+        }
+
+        if (event.getGroupId() == InterfaceID.DIALOG_OPTION) {
+            voiceLinePreloadHandler.handleDialogOptionsOpened(voiceoverHandler.getCurrentQuestName(), playerName);
         }
 
         if (event.getGroupId() == InterfaceID.QUEST_LIST) {

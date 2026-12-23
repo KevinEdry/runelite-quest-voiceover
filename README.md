@@ -18,6 +18,7 @@ https://github.com/KevinEdry/runelite-quest-voiceover/assets/42734162/3ecd069a-e
 - **Automatic Playback** - Voiceovers play automatically when quest dialogs open
 - **On-Demand Audio** - Voice lines download from GitHub as you hear them, no large downloads required
 - **Local Cache** - Lines you have already heard replay instantly from disk
+- **Line Preloading** - Downloads the next few lines while you read, including the options you can choose
 
 ### Audio Controls
 - **Adjustable Volume** - Set voiceover volume independently (1-100%)

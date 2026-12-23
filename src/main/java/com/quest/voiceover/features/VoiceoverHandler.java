@@ -22,12 +22,13 @@ import java.sql.SQLException;
 public class VoiceoverHandler {
 
     private static final String EXACT_QUERY =
-        "SELECT quest, uri, text FROM dialogs WHERE character = ? AND text = ? LIMIT 1";
+        "SELECT quest, uri, text FROM dialogs WHERE character = ? AND text = ? " +
+        "ORDER BY quest = ? DESC LIMIT 1";
 
     private static final String LEVENSHTEIN_QUERY =
         "SELECT quest, uri, text, levenshtein_similarity_if_match(text, ?) AS similarity " +
         "FROM dialogs WHERE character = ? AND length(text) BETWEEN ? AND ? " +
-        "ORDER BY similarity DESC LIMIT 1";
+        "ORDER BY similarity DESC, quest = ? DESC LIMIT 1";
 
     @Inject
     private Client client;
@@ -49,6 +50,9 @@ public class VoiceoverHandler {
 
     @Inject
     private DialogSpeechHighlightHandler dialogSpeechHighlightHandler;
+
+    @Inject
+    private VoiceLinePreloadHandler voiceLinePreloadHandler;
 
     @Getter
     private boolean activeVoiceover;
@@ -174,6 +178,7 @@ public class VoiceoverHandler {
         try (PreparedStatement statement = databaseManager.prepareStatement(EXACT_QUERY)) {
             statement.setString(1, characterName);
             statement.setString(2, dialogText);
+            statement.setString(3, currentQuestName);
 
             try (ResultSet resultSet = statement.executeQuery()) {
                 if (resultSet.next()) {
@@ -193,6 +198,7 @@ public class VoiceoverHandler {
             statement.setString(2, characterName);
             statement.setInt(3, LevenshteinUtility.shortestMatchingLength(dialogText));
             statement.setInt(4, LevenshteinUtility.longestMatchingLength(dialogText));
+            statement.setString(5, currentQuestName);
 
             try (ResultSet resultSet = statement.executeQuery()) {
                 if (!resultSet.next()) {
@@ -215,18 +221,32 @@ public class VoiceoverHandler {
 
     private boolean playVoiceoverFromResult(ResultSet resultSet, String characterName, String dialogText, String originalText) throws SQLException {
         String audioUri = resultSet.getString("uri");
-        currentQuestName = resultSet.getString("quest");
+        String questName = resultSet.getString("quest");
         String matchedText = resultSet.getString("text");
-        log.info("Playing voiceover: {} - {} - '{}' matched: '{}'", characterName, currentQuestName, dialogText, matchedText);
+        log.info("Playing voiceover: {} - {} - '{}' matched: '{}'", characterName, questName, dialogText, matchedText);
 
-        if (audioUri == null && currentQuestName == null) {
+        if (audioUri == null || questName == null) {
             return false;
         }
 
+        updateCurrentQuest(questName, characterName);
+
         activeVoiceover = true;
-        audioManager.play(audioUri, currentQuestName, characterName);
+        audioManager.play(audioUri, questName, characterName);
         dialogSpeechHighlightHandler.startAsync(audioUri, originalText);
+        if (questName.equals(currentQuestName)) {
+            voiceLinePreloadHandler.handleLinePlayed(questName, characterName, matchedText, audioUri);
+        }
         return true;
     }
 
+    /**
+     * The player says the same short lines in many quests, so a player line found in another
+     * quest is no sign that the quest has changed.
+     */
+    private void updateCurrentQuest(String questName, String characterName) {
+        if (currentQuestName == null || !isPlayerDialog(characterName)) {
+            currentQuestName = questName;
+        }
+    }
 }

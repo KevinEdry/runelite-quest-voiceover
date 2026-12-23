@@ -214,6 +214,18 @@ public interface QuestVoiceoverConfig extends Config
 	}
 
 	@ConfigItem(
+			keyName = "preloadVoiceLines",
+			name = "Preload Voice Lines",
+			description = "Downloads the next few lines while you read, so they play without a delay.",
+			section = audioSettings,
+			position = 18
+	)
+	default boolean preloadVoiceLines()
+	{
+		return true;
+	}
+
+	@ConfigItem(
 			keyName = "speechHighlighting",
 			name = "Speech Highlighting",
 			description = "Highlights dialog text word-by-word as it is spoken.",
