@@ -20,7 +20,7 @@ https://github.com/KevinEdry/runelite-quest-voiceover/assets/42734162/3ecd069a-e
 
 ### Audio Controls
 - **Adjustable Volume** - Set voiceover volume independently (1-100%)
-- **Audio Ducking** - Game music and sound effects automatically lower while voices play
+- **Audio Ducking** - Optionally lower game music and sound effects while voices play
 - **Configurable Ducking** - Control how much game audio reduces (0-100%)
 - **Audio Queueing** - Unfinished lines continue playing when advancing dialog instead of interrupting
 - **Quick Mute Button** - Toggle voiceovers directly from the dialog interface

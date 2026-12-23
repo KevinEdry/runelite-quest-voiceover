@@ -161,7 +161,7 @@ public interface QuestVoiceoverConfig extends Config
 	)
 	default boolean audioDucking()
 	{
-		return true;
+		return false;
 	}
 
 	@Range(min = 0, max = 100)
